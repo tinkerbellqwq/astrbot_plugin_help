@@ -12,7 +12,7 @@ from astrbot.core.star.filter.command_group import CommandGroupFilter
 from astrbot.core.star.filter.permission import PermissionType, PermissionTypeFilter
 from astrbot.core.star.star_handler import star_handlers_registry, StarHandlerMetadata
 
-from .draw import AstrBotHelpDrawer
+from .draw import AstrBotHelpDrawer, PluginSectionKey
 
 
 @register(
@@ -76,11 +76,11 @@ class MyPlugin(Star):
         return mapping
 
 
-    def get_all_commands(self) -> Dict[str, List[dict]]:
-        """获取所有其他插件及其命令列表, 格式为 {plugin_name: [{command, desc, permission}]}"""
+    def get_all_commands(self) -> Dict[PluginSectionKey, List[dict]]:
+        """收集命令；置顶插件用 (配置顺序, 显示名称) 独立分组。"""
         # 使用 defaultdict 可以方便地向列表中添加元素
-        plugin_commands: Dict[str, List[dict]] = collections.defaultdict(list)
-        plugin_command_keys: Dict[str, set[tuple[str, str, str]]] = collections.defaultdict(set)
+        plugin_commands: Dict[PluginSectionKey, List[dict]] = collections.defaultdict(list)
+        plugin_command_keys: Dict[PluginSectionKey, set[tuple[str, str, str]]] = collections.defaultdict(set)
         try:
             # 获取所有插件的元数据，并且去掉未激活的
             all_stars_metadata = self.context.get_all_stars()
@@ -97,6 +97,12 @@ class MyPlugin(Star):
             return {}  # 没有插件时返回空字典
 
         display_name_map = self._get_plugin_display_name_map()
+        pinned_ranks: Dict[str, int] = {}
+        configured_pins = getattr(self.config, "pinned_plugins", None)
+        if isinstance(configured_pins, list):
+            for rank, item in enumerate(configured_pins):
+                if isinstance(item, str) and (name := item.strip()):
+                    pinned_ranks.setdefault(name, rank)
         
 
         for star in all_stars_metadata:
@@ -107,6 +113,11 @@ class MyPlugin(Star):
                 or display_name_map.get(plugin_name, "")
                 or plugin_name
             )  # 用于展示的名称，优先插件内定义，再回退配置映射，最后回退内部名
+            section_key: PluginSectionKey = (
+                (pinned_ranks[plugin_name], plugin_displayname)
+                if plugin_name in pinned_ranks
+                else plugin_displayname
+            )
             plugin_instance = getattr(star, "star_cls", None) # 插件的类对象
             module_path = getattr(star, "module_path", None)  # 插件的模块路径
             
@@ -164,11 +175,11 @@ class MyPlugin(Star):
 
                     desc_text = (description or "").strip()
                     dedupe_key = (command_name, desc_text, permission_level)
-                    if dedupe_key in plugin_command_keys[plugin_displayname]:
+                    if dedupe_key in plugin_command_keys[section_key]:
                         continue
 
-                    plugin_command_keys[plugin_displayname].add(dedupe_key)
-                    plugin_commands[plugin_displayname].append(
+                    plugin_command_keys[section_key].add(dedupe_key)
+                    plugin_commands[section_key].append(
                         {
                             "command": command_name,
                             "desc": desc_text,

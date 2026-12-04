@@ -27,6 +27,12 @@
             "astrbot_plugin_zanwo:QQ资料卡点赞"
         ]
     },
+    "pinned_plugins": {
+        "description": "置顶插件",
+        "hint": "按顺序填写插件内部名（不是显示名称），如 daily_60s_news。置顶插件单独显示在帮助图最前面；留空保持原排序。",
+        "type": "list",
+        "default": []
+    },
     "plugin_blacklist": {
         "description": "插件黑名单",
         "hint": "填写插件名称(区分大小写)，如：每日60秒新闻，黑名单里的插件不显示帮助",

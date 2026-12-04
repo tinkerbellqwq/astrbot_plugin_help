@@ -44,6 +44,10 @@ git clone https://github.com/Zhalslar/astrbot_plugin_help
 |:--------:|:--------------|
 | `/helps` | 生成帮助图, 别名：`帮助``菜单``功能` |
 
+### 置顶插件
+
+在插件配置的「置顶插件」列表中，按想要的顺序填写插件内部名（如 `daily_60s_news`），而不是帮助图上的显示名称。保存后运行 `/helps`。置顶插件即使只有一条指令也会单独列出。黑名单和指令权限过滤仍然生效；未置顶的插件沿用原排序。
+
 ### 示例图
 
 ![7791647af2717a4a933d209a4a1cd722_720](https://github.com/user-attachments/assets/cb29069c-5692-4b02-9747-0efb095c3c0d)
