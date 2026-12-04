@@ -22,6 +22,7 @@ class MyPlugin(Star):
     def __init__(self, context: Context, config: AstrBotConfig):
         super().__init__(context)
         self.config = config
+        self._warned_invalid_pins = False
         self.drawer = AstrBotHelpDrawer(config)
 
 
@@ -98,11 +99,21 @@ class MyPlugin(Star):
 
         display_name_map = self._get_plugin_display_name_map()
         pinned_ranks: Dict[str, int] = {}
-        configured_pins = getattr(self.config, "pinned_plugins", None)
-        if isinstance(configured_pins, list):
-            for rank, item in enumerate(configured_pins):
-                if isinstance(item, str) and (name := item.strip()):
-                    pinned_ranks.setdefault(name, rank)
+        configured_pins = self.config.get("pinned_plugins", [])
+        if not isinstance(configured_pins, list):
+            if not self._warned_invalid_pins:
+                logger.warning(
+                    "置顶插件配置 pinned_plugins 应为列表（每项填写一个插件内部名）；"
+                    "当前已忽略置顶配置，帮助图使用原排序。"
+                )
+                self._warned_invalid_pins = True
+            configured_pins = []
+        else:
+            self._warned_invalid_pins = False
+
+        for rank, item in enumerate(configured_pins):
+            if isinstance(item, str) and (name := item.strip()):
+                pinned_ranks.setdefault(name, rank)
         
 
         for star in all_stars_metadata:
