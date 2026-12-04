@@ -12,6 +12,9 @@ from astrbot.api import logger
 from astrbot.core.config.astrbot_config import AstrBotConfig
 
 
+PluginSectionKey = str | tuple[int, str]
+
+
 class AstrBotHelpDrawer:
     # ---------------- 常量区 ----------------
     FONT_PATH_REGULAR = os.path.join(os.path.dirname(__file__), "DouyinSansBold.otf")
@@ -343,20 +346,24 @@ class AstrBotHelpDrawer:
         return [(c, (d.splitlines()[0].strip() if d else None)) for c, d in commands]
 
     def _parse_plugin_commands_sorted_grouped(
-        self, plugin_dict: Dict[str, Any]
+        self, plugin_dict: Dict[PluginSectionKey, Any]
     ) -> List[Tuple[str, List[Tuple[str, str | None]]]]:
 
-        large_plugins, small_plugins = [], []
-        for name, cmds_raw in plugin_dict.items():
+        pinned_plugins, large_plugins, small_plugins = [], [], []
+        for section_key, cmds_raw in plugin_dict.items():
+            rank, name = section_key if isinstance(section_key, tuple) else (None, section_key)
             if not cmds_raw:
                 continue
-             # 如果在黑名单里，跳过
+            # 如果在黑名单里，跳过
             if name in getattr(self.config, "plugin_blacklist", []):
                 continue
             cmds = self._parse_single_command_list(cmds_raw)
             if not cmds:
                 continue
-            (small_plugins if len(cmds) == 1 else large_plugins).append((name, cmds))
+            if rank is not None:
+                pinned_plugins.append((rank, (name, cmds)))
+            else:
+                (small_plugins if len(cmds) == 1 else large_plugins).append((name, cmds))
 
         large_plugins.sort(key=lambda x: len(x[1]), reverse=True)
 
@@ -367,8 +374,7 @@ class AstrBotHelpDrawer:
                 grouped_small_plugin = ("简易指令", all_small)
                 logger.info(f"-> 创建 '简易指令' ({len(all_small)} 条)")
 
-        result = []
-
+        result = [section for _, section in sorted(pinned_plugins, key=lambda entry: entry[0])]
         result.extend(large_plugins)
         if grouped_small_plugin:
             result.append(grouped_small_plugin)
@@ -638,7 +644,7 @@ class AstrBotHelpDrawer:
                         )
 
     # ---------------- 主函数 ----------------
-    def draw_help_image(self, plugin_commands_dict: Dict[str, Any]) -> bytes:
+    def draw_help_image(self, plugin_commands_dict: Dict[PluginSectionKey, Any]) -> bytes:
         # 解析插件命令
         sections = self._parse_plugin_commands_sorted_grouped(plugin_commands_dict)
 
